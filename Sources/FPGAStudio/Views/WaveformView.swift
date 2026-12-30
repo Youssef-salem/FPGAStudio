@@ -17,10 +17,17 @@ struct WaveformPanel: View {
                         value: Binding(get: { Double(project.cursorTime) },
                                        set: { project.cursorTime = UInt64($0.rounded()) }),
                         in: 0...Double(max(waveform.endTime, 1))
-                    ) {
-                        Text("Time cursor")
-                    }
+                    )
+                    .accessibilityLabel("Time cursor")
                     .accessibilityValue(waveform.formatTime(project.cursorTime))
+                    // VoiceOver's increment/decrement steps between changes instead of 10% jumps.
+                    .accessibilityAdjustableAction { direction in
+                        switch direction {
+                        case .increment: project.moveCursorToChange(forward: true)
+                        case .decrement: project.moveCursorToChange(forward: false)
+                        @unknown default: break
+                        }
+                    }
                     Button("Next Change", systemImage: "forward.end") {
                         project.moveCursorToChange(forward: true)
                     }
@@ -30,9 +37,18 @@ struct WaveformPanel: View {
                         .frame(minWidth: 80, alignment: .trailing)
                         .accessibilityHidden(true)
                 }
-                List(waveform.signals) { signal in
-                    SignalRow(signal: signal, waveform: waveform, cursor: project.cursorTime)
+                // A plain stack instead of List: on macOS, List wraps rows in table cells,
+                // which hides each row's chart descriptor (Audio Graph) from VoiceOver.
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(waveform.uniqueSignals) { signal in
+                            SignalRow(signal: signal, waveform: waveform, cursor: project.cursorTime)
+                                .padding(.vertical, 4)
+                            Divider()
+                        }
+                    }
                 }
+                .accessibilityElement(children: .contain)
                 .accessibilityLabel("Signals")
             }
             .padding(8)
@@ -62,8 +78,9 @@ struct SignalRow: View {
         }
         .font(.system(.body, design: .monospaced))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(signal.fullName), \(signal.width) bit\(signal.width == 1 ? "" : "s")")
-        .accessibilityValue("\(value) at \(waveform.formatTime(cursor))")
+        .accessibilityAddTraits(.isStaticText)
+        .accessibilityLabel("\(signal.spokenName), \(signal.width) bit\(signal.width == 1 ? "" : "s")")
+        .accessibilityValue("\(signal.spokenValue(at: cursor)) at \(waveform.formatTime(cursor))")
         .accessibilityHint("\(signal.changes.count) changes. An audio graph is available.")
         .accessibilityChartDescriptor(SignalChart(signal: signal, waveform: waveform))
     }

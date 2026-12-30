@@ -3,3 +3,5 @@
 build/
 *.vcd
 LEARNING.md
+dist/
+.DS_Store

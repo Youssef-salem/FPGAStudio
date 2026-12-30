@@ -130,10 +130,10 @@ final class ProjectModel {
             let errorCount = diagnostics.filter { $0.severity == .error }.count
             if !result.succeeded {
                 bottomTab = errorCount > 0 ? .problems : .console
-                announce("Simulation failed with \(errorCount) errors.")
+                announce("Simulation failed with \(errorCount) \(errorCount == 1 ? "error" : "errors").")
             } else if let waveform = result.waveform {
                 bottomTab = .waveform
-                announce("Simulation finished. \(waveform.signals.count) signals, ending at \(waveform.formatTime(waveform.endTime)).")
+                announce("Simulation finished. \(waveform.uniqueSignals.count) signals, ending at \(waveform.formatTime(waveform.endTime)).")
             } else {
                 bottomTab = .console
                 announce("Simulation finished without a waveform. See the console.")
@@ -150,6 +150,10 @@ final class ProjectModel {
         guard let file = files.first(where: { $0.lastPathComponent == name }) else { return }
         select(file)
         jumpToLine = diagnostic.line
+        let lines = editorText.components(separatedBy: "\n")
+        let code = lines.indices.contains(diagnostic.line - 1)
+            ? lines[diagnostic.line - 1].trimmingCharacters(in: .whitespaces) : ""
+        announce("Line \(diagnostic.line): \(code.isEmpty ? "blank" : code)")
     }
 
     // MARK: - Waveform navigation
@@ -164,23 +168,30 @@ final class ProjectModel {
             return
         }
         cursorTime = target
-        let changed = waveform.signals.filter { $0.changes.contains { $0.time == target } }
+        let changed = waveform.uniqueSignals.filter { $0.changes.contains { $0.time == target } }
         announce("\(waveform.formatTime(target)): " + describe(changed, at: target))
     }
 
     func announceAllValues() {
         guard let waveform else { return }
-        announce("\(waveform.formatTime(cursorTime)): " + describe(waveform.signals, at: cursorTime))
+        announce("\(waveform.formatTime(cursorTime)): " + describe(waveform.uniqueSignals, at: cursorTime))
     }
 
     private func describe(_ signals: [Signal], at time: UInt64) -> String {
-        signals.map { "\($0.name) \($0.displayValue(at: time))" }.joined(separator: ", ")
+        signals.map { "\($0.spokenName) \($0.spokenValue(at: time))" }.joined(separator: ", ")
     }
 
     // MARK: - Accessibility
 
     func announce(_ message: String) {
         status = message
-        AccessibilityNotification.Announcement(message).post()
+        Task { @MainActor in
+            // Menu shortcuts make VoiceOver speak the item's title first, which can drop an
+            // announcement posted at the same moment. A short delay and high priority avoid that.
+            try? await Task.sleep(for: .milliseconds(300))
+            var text = AttributedString(message)
+            text.accessibilitySpeechAnnouncementPriority = .high
+            AccessibilityNotification.Announcement(text).post()
+        }
     }
 }

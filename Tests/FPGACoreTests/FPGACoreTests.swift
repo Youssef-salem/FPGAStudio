@@ -36,6 +36,14 @@ b0011 "
     // Aliased signals (same identifier code) receive the same changes.
     #expect(waveform.signals[2].changes == waveform.signals[0].changes)
     #expect(waveform.changeTimes == [0, 5000, 10_000])
+    #expect(waveform.uniqueSignals.map(\.spokenName) == ["clk", "count"])
+}
+
+@Test func speaksValues() {
+    #expect(Signal.spoken("1111", width: 4) == "15")
+    #expect(Signal.spoken("x", width: 1) == "unknown")
+    #expect(Signal.spoken("zz", width: 2) == "high impedance")
+    #expect(Signal.spoken("1x", width: 2) == "unknown")
 }
 
 @Test func valueAtTimeUsesLastChange() throws {
