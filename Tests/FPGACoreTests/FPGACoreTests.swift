@@ -46,6 +46,13 @@ b0011 "
     #expect(Signal.spoken("1x", width: 2) == "unknown")
 }
 
+@Test func numericValueForCharts() {
+    #expect(Signal.numericValue("1111") == 15)
+    #expect(Signal.numericValue("10") == 2)
+    #expect(Signal.numericValue("x") == 0)
+    #expect(Signal.numericValue("2.5", isReal: true) == 2.5)
+}
+
 @Test func valueAtTimeUsesLastChange() throws {
     let clk = try VCDParser.parse(sampleVCD).signals[0]
     #expect(clk.value(at: 4999) == "0")

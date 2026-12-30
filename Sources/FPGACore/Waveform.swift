@@ -64,7 +64,7 @@ public struct Signal: Identifiable, Equatable, Sendable {
     /// Numeric value for charts; unknown (x/z) bits count as 0.
     public static func numericValue(_ raw: String, isReal: Bool = false) -> Double {
         if isReal { return Double(raw) ?? 0 }
-        return UInt64(raw, radix: 2).map(Double.init) ?? 0
+        return UInt64(raw, radix: 2).map { Double($0) } ?? 0
     }
 }
 
