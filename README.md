@@ -17,6 +17,7 @@ It uses free tools behind the scenes:
 brew install icarus-verilog   # if you don't have it yet
 swift run FPGAStudio          # or: open Package.swift (opens in Xcode), then press ⌘R
 swift test                    # run the unit tests
+./scripts/make-app.sh         # build dist/FPGAStudio.app
 ```
 
 Choose **File > Open Example Project** (⇧⌘O), then press **⌘R** to run the simulation.
